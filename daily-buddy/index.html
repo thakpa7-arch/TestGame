@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Buddy</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap">
+<style>
+/* Layout: a sticker-book page. Buddy card pinned beside today's checklist; stacks with the buddy on top on phones. */
+:root {
+  --paper: #EEF0FA;
+  --grid: #DFE3F4;
+  --card: #FFFFFF;
+  --ink: #2E2A4F;
+  --muted: #6E6A92;
+  --line: #E3E2F1;
+  --stage: #FFF3D6;
+  --pink: #FF6F91;
+  --pink-soft: #FFE3EA;
+  --butter: #FFD36E;
+  --butter-soft: #FFF1C9;
+  --mint: #4FC39A;
+  --mint-soft: #DCF4EA;
+  --on-accent: #FFFFFF;
+  --display: "Fredoka", "Baloo 2", ui-rounded, "Segoe UI", system-ui, sans-serif;
+  --body: "Nunito", ui-rounded, "Segoe UI", system-ui, -apple-system, sans-serif;
+  --r-lg: 24px;
+  --r-md: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #17182A; --grid: #202238; --card: #24263D; --ink: #EEEBFF; --muted: #A6A3C9;
+    --line: #34364F; --stage: #302C48; --pink: #FF7E9C; --pink-soft: #46283C;
+    --butter: #F4C75B; --butter-soft: #3D3624; --mint: #58CFA6; --mint-soft: #1E3A33;
+    --on-accent: #1B1C2E; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #17182A; --grid: #202238; --card: #24263D; --ink: #EEEBFF; --muted: #A6A3C9;
+  --line: #34364F; --stage: #302C48; --pink: #FF7E9C; --pink-soft: #46283C;
+  --butter: #F4C75B; --butter-soft: #3D3624; --mint: #58CFA6; --mint-soft: #1E3A33;
+  --on-accent: #1B1C2E; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+:root {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+html { min-height: 100%; background: var(--paper); }
+body {
+  margin: 0;
+  min-height: 100%;
+  font: 500 16px/1.5 var(--body);
+  color: var(--ink);
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1.5px, transparent 1.5px),
+    linear-gradient(90deg, var(--grid) 1.5px, transparent 1.5px);
+  background-size: 30px 30px;
+  padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; }
+[hidden] { display: none !important; }
+img { max-width: 100%; }
+
+.app {
+  max-width: 980px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 330px) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 760px) {
+  .app { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+}
+
+.sticker {
+  background: var(--card);
+  border: 2.5px solid var(--ink);
+  border-radius: var(--r-lg);
+  box-shadow: 5px 5px 0 var(--ink);
+}
+
+/* ---------- Buddy card ---------- */
+.buddy-card {
+  position: sticky;
+  top: calc(env(safe-area-inset-top, 0px) + 20px);
+  padding: 20px 20px 22px;
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  text-align: center;
+}
+@media (max-width: 760px) { .buddy-card { position: static; } }
+
+.bubble {
+  position: relative;
+  width: 100%;
+  min-height: 74px;
+  padding: 12px 16px;
+  background: var(--pink-soft);
+  border: 2.5px solid var(--ink);
+  border-radius: 20px;
+  font-weight: 700;
+  font-size: 1rem;
+  line-height: 1.35;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+}
+.bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -13px;
+  width: 20px; height: 20px;
+  background: var(--pink-soft);
+  border-right: 2.5px solid var(--ink);
+  border-bottom: 2.5px solid var(--ink);
+  transform: translateX(-50%) rotate(45deg);
+}
+.bubble p { margin: 0; text-wrap: balance; }
+.bubble.pop { animation: pop .35s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes pop { from { transform: scale(.9); } to { transform: scale(1); } }
+.undo-btn {
+  border: 2px solid var(--ink);
+  background: var(--card);
+  border-radius: 999px;
+  padding: 2px 12px;
+  font-size: .85rem;
+  font-weight: 800;
+}
+
+.stage {
+  position: relative;
+  width: min(230px, 70vw);
+  aspect-ratio: 1;
+  max-width: 100%;
+  border-radius: 50%;
+  background: var(--stage);
+  border: 2.5px solid var(--ink);
+  display: grid;
+  place-items: center;
+  margin-top: 6px;
+  cursor: pointer;
+  padding: 0;
+}
+.stage::before {
+  content: "";
+  position: absolute;
+  bottom: 13%;
+  left: 50%;
+  width: 54%;
+  height: 7%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  opacity: .12;
+  border-radius: 50%;
+}
+.actor { width: 84%; height: 84%; display: grid; place-items: center; position: relative; }
+.figure { width: 100%; height: 100%; display: grid; place-items: center; transform-origin: 50% 92%; animation: breathe 3.4s ease-in-out infinite; }
+.figure.floaty { animation: floaty 3s ease-in-out infinite; }
+.figure svg { width: 100%; height: 100%; overflow: visible; }
+.figure img.custom {
+  width: 88%; height: 88%;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 0 rgba(0,0,0,.12));
+}
+.figure.sad img.custom { filter: grayscale(.4) drop-shadow(0 3px 0 rgba(0,0,0,.12)); }
+.eyes { transform-box: fill-box; transform-origin: center; animation: blink 5s infinite; }
+
+@keyframes breathe { 50% { transform: scale(1.025, .975); } }
+@keyframes floaty { 50% { transform: translateY(-7px); } }
+@keyframes blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
+.actor.bounce { animation: bounce .55s cubic-bezier(.3, 1.4, .5, 1); }
+.actor.jump { animation: jump .9s cubic-bezier(.3, 1.2, .5, 1); }
+.actor.wiggle { animation: wiggle .5s ease-in-out; }
+.actor.droop { animation: droop .8s ease-in-out; }
+@keyframes bounce { 0% { transform: scale(1); } 35% { transform: scale(1.1, .9); } 65% { transform: scale(.95, 1.06) translateY(-8px); } 100% { transform: none; } }
+@keyframes jump { 0% { transform: none; } 20% { transform: scale(1.1, .88); } 45% { transform: translateY(-34px) rotate(-6deg); } 70% { transform: translateY(0) scale(1.06, .94); } 85% { transform: translateY(-8px); } 100% { transform: none; } }
+@keyframes wiggle { 25% { transform: rotate(-7deg); } 50% { transform: rotate(6deg); } 75% { transform: rotate(-3deg); } }
+@keyframes droop { 40% { transform: translateY(6px) rotate(-4deg) scale(1.02, .95); } 100% { transform: none; } }
+
+.sparkle {
+  position: absolute;
+  width: 26px; height: 26px;
+  opacity: 0;
+  pointer-events: none;
+}
+.sparkle path { fill: var(--butter); stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.stage.all-done .sparkle { animation: twinkle 1.8s ease-in-out infinite; }
+.sparkle.s1 { top: 6%; left: 8%; }
+.sparkle.s2 { top: 2%; right: 12%; animation-delay: .5s !important; width: 20px; height: 20px; }
+.sparkle.s3 { bottom: 22%; right: 2%; animation-delay: .9s !important; }
+.sparkle.s4 { bottom: 26%; left: 0; animation-delay: 1.3s !important; width: 18px; height: 18px; }
+@keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.4) rotate(0); } 50% { opacity: 1; transform: scale(1) rotate(20deg); } }
+
+.buddy-name {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.6rem;
+  line-height: 1.1;
+  margin: 4px 0 0;
+  overflow-wrap: anywhere;
+}
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  font-size: .85rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  background: var(--butter-soft);
+}
+.chip.mint { background: var(--mint-soft); }
+.chip svg { width: 14px; height: 14px; flex: none; }
+
+.btn {
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--card);
+  padding: 8px 18px;
+  font-weight: 800;
+  box-shadow: 3px 3px 0 var(--ink);
+  transition: transform .08s, box-shadow .08s;
+}
+.btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+.btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.btn.primary { background: var(--pink); color: var(--on-accent); }
+.btn.small { padding: 4px 14px; font-size: .9rem; }
+
+/* ---------- Day page ---------- */
+.page { padding: 22px 24px 26px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; }
+.page > * { min-width: 0; }
+@media (max-width: 460px) { .page { padding: 18px 16px 22px; } }
+
+.day-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.day-title { flex: 1 1 auto; min-width: 0; }
+.day-title h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(2rem, 6vw, 2.7rem);
+  line-height: 1;
+  letter-spacing: -.01em;
+}
+.day-title .date {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-weight: 800;
+  font-size: .82rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.nav { display: flex; gap: 8px; align-items: center; }
+.icon-btn {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  border: 2.5px solid var(--ink);
+  background: var(--card);
+  display: grid; place-items: center;
+  padding: 0;
+}
+.icon-btn svg { width: 18px; height: 18px; }
+.icon-btn:hover { background: var(--butter-soft); }
+
+.progress { display: grid; gap: 8px; }
+.progress-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-weight: 800; }
+.progress-row .count { font-family: var(--display); font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+.progress-row .hint { color: var(--muted); font-size: .9rem; }
+.bar {
+  height: 16px;
+  border-radius: 999px;
+  border: 2.5px solid var(--ink);
+  background: var(--card);
+  overflow: hidden;
+}
+.bar > span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: repeating-linear-gradient(-45deg, var(--pink) 0 10px, color-mix(in srgb, var(--pink) 82%, var(--card)) 10px 20px);
+  border-right: 2.5px solid var(--ink);
+  transition: width .45s cubic-bezier(.3, 1.3, .5, 1);
+}
+.bar > span.empty { border-right: 0; }
+.bar > span.full { background: repeating-linear-gradient(-45deg, var(--mint) 0 10px, color-mix(in srgb, var(--mint) 80%, var(--card)) 10px 20px); border-right: 0; }
+
+.carry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border: 2px dashed var(--ink);
+  border-radius: var(--r-md);
+  background: var(--butter-soft);
+  font-weight: 700;
+}
+
+.add {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.add input[type="text"] {
+  flex: 1 1 200px;
+  min-width: 0;
+  padding: 11px 16px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--card);
+  font-weight: 700;
+}
+.add input::placeholder { color: var(--muted); font-weight: 600; }
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  background: var(--card);
+  font-weight: 800;
+  font-size: .9rem;
+}
+.toggle svg { width: 16px; height: 16px; }
+.toggle[aria-pressed="true"] { background: var(--butter); color: #2E2A4F; }
+
+.list { list-style: none; margin: 0; padding: 0; display: grid; }
+.task {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 4px;
+  border-bottom: 2px dashed var(--line);
+  animation: slidein .3s ease-out;
+}
+.task:last-child { border-bottom: 0; }
+@keyframes slidein { from { opacity: 0; transform: translateY(-6px); } }
+.check {
+  flex: none;
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  border: 2.5px solid var(--ink);
+  background: var(--card);
+  padding: 0;
+  display: grid; place-items: center;
+  transition: background .2s, transform .15s;
+}
+.check svg { width: 18px; height: 18px; opacity: 0; transform: scale(.4); transition: opacity .15s, transform .25s cubic-bezier(.3, 1.6, .5, 1); }
+.check:hover { background: var(--mint-soft); }
+.task.done .check { background: var(--mint); }
+.task.done .check svg { opacity: 1; transform: scale(1); }
+.check svg path { stroke: var(--on-accent); }
+.task-text {
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  padding: 4px 6px;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 1.02rem;
+  text-overflow: ellipsis;
+}
+.task-text:hover { background: var(--paper); }
+.task-text:focus { background: var(--paper); outline: 2px solid var(--line); }
+.task.done .task-text { text-decoration: line-through; text-decoration-thickness: 2.5px; text-decoration-color: var(--pink); color: var(--muted); }
+.tag {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--butter-soft);
+  border: 1.5px solid var(--ink);
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.tag svg { width: 12px; height: 12px; }
+@media (max-width: 460px) { .tag .tag-word { display: none; } }
+.del {
+  flex: none;
+  width: 32px; height: 32px;
+  border: 0;
+  background: transparent;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  color: var(--muted);
+  opacity: .55;
+}
+.del svg { width: 16px; height: 16px; }
+.del:hover, .del:focus-visible { opacity: 1; background: var(--pink-soft); color: var(--ink); }
+
+.empty {
+  text-align: center;
+  padding: 26px 10px 18px;
+  color: var(--muted);
+  font-weight: 700;
+}
+.empty strong { display: block; color: var(--ink); font-family: var(--display); font-size: 1.3rem; font-weight: 600; }
+
+.foot-note { color: var(--muted); font-size: .82rem; font-weight: 600; text-align: center; margin: 0; }
+
+/* ---------- Buddy picker ---------- */
+dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100vh - 48px);
+  padding: 0;
+  color: var(--ink);
+  background: var(--card);
+  border: 2.5px solid var(--ink);
+  border-radius: var(--r-lg);
+  box-shadow: 6px 6px 0 var(--ink);
+}
+dialog::backdrop { background: rgba(20, 18, 40, .45); }
+.dlg { padding: 20px 22px 22px; display: grid; gap: 16px; }
+.dlg-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.dlg h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 1.5rem; }
+.dlg h3 { margin: 0; font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 800; }
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 10px;
+}
+.tile {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 6px 8px;
+  border: 2.5px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--stage);
+  font-weight: 800;
+  font-size: .88rem;
+  min-width: 0;
+}
+.tile:hover { border-color: var(--ink); }
+.tile[aria-pressed="true"] { border-color: var(--pink); box-shadow: 0 0 0 3px var(--pink); }
+.tile .thumb { width: 70px; height: 70px; display: grid; place-items: center; }
+.tile .thumb svg, .tile .thumb img { width: 100%; height: 100%; object-fit: contain; }
+.tile .label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile.upload {
+  border-style: dashed;
+  border-color: var(--ink);
+  background: var(--card);
+  cursor: pointer;
+  color: var(--muted);
+  text-align: center;
+}
+.tile.upload.drag { background: var(--pink-soft); }
+.tile.upload .thumb svg { width: 40px; height: 40px; }
+.field { display: grid; gap: 6px; font-weight: 800; font-size: .9rem; }
+.field input, .field textarea {
+  width: 100%;
+  padding: 10px 14px;
+  border: 2.5px solid var(--ink);
+  border-radius: var(--r-md);
+  background: var(--paper);
+  font-weight: 600;
+}
+.field textarea { min-height: 92px; resize: vertical; line-height: 1.4; }
+.field .help { font-weight: 600; color: var(--muted); font-size: .82rem; }
+.dlg-actions { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.danger { color: var(--pink); border-color: var(--pink); box-shadow: 3px 3px 0 var(--pink); }
+
+#confetti { position: fixed; inset: 0; pointer-events: none; z-index: 50; width: 100%; height: 100%; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <!-- The buddy -->
+  <section class="buddy-card sticker" aria-label="Your buddy">
+    <div class="bubble" id="bubble" aria-live="polite">
+      <p id="say">Hi!</p>
+      <button class="undo-btn" id="undoBtn" type="button" hidden>Undo</button>
+    </div>
+    <button class="stage" id="stage" type="button" aria-label="Pat your buddy">
+      <div class="actor" id="actor"><div class="figure" id="figure"></div></div>
+      <svg class="sparkle s1" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 L14.5 9.5 L23 12 L14.5 14.5 L12 23 L9.5 14.5 L1 12 L9.5 9.5 Z"/></svg>
+      <svg class="sparkle s2" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 L14.5 9.5 L23 12 L14.5 14.5 L12 23 L9.5 14.5 L1 12 L9.5 9.5 Z"/></svg>
+      <svg class="sparkle s3" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 L14.5 9.5 L23 12 L14.5 14.5 L12 23 L9.5 14.5 L1 12 L9.5 9.5 Z"/></svg>
+      <svg class="sparkle s4" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1 L14.5 9.5 L23 12 L14.5 14.5 L12 23 L9.5 14.5 L1 12 L9.5 9.5 Z"/></svg>
+    </button>
+    <p class="buddy-name" id="buddyName">Mochi</p>
+    <div class="stats">
+      <span class="chip" id="streakChip" title="Days in a row with every task done">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5c.6 2.6 4.5 4.3 4.5 8.1A4.5 4.5 0 0 1 3.5 9.6c0-1.8 1-2.9 1.9-3.6.1 1.3.7 2.1 1.4 2.4C6.6 5.6 7.4 3.4 8 1.5Z" fill="var(--pink)" stroke="var(--ink)" stroke-width="1.4" stroke-linejoin="round"/></svg>
+        <span id="streakText">0-day streak</span>
+      </span>
+      <span class="chip mint" id="totalChip" title="Tasks checked off with this app">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14s-5.5-3.3-5.5-7.2A3 3 0 0 1 8 4.6a3 3 0 0 1 5.5 2.2C13.5 10.7 8 14 8 14Z" fill="var(--pink)" stroke="var(--ink)" stroke-width="1.4" stroke-linejoin="round"/></svg>
+        <span id="totalText">0 done together</span>
+      </span>
+    </div>
+    <button class="btn small" id="openPicker" type="button">Change buddy</button>
+  </section>
+
+  <!-- The day -->
+  <section class="page sticker" aria-label="To-do list">
+    <header class="day-head">
+      <div class="day-title">
+        <h1 id="weekday">Today</h1>
+        <p class="date" id="dateLine"></p>
+      </div>
+      <nav class="nav" aria-label="Change day">
+        <button class="btn small" id="todayBtn" type="button" hidden>Today</button>
+        <button class="icon-btn" id="prevDay" type="button" aria-label="Previous day">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="icon-btn" id="nextDay" type="button" aria-label="Next day">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </nav>
+    </header>
+
+    <div class="progress">
+      <div class="progress-row">
+        <span class="count" id="countText">0 of 0 done</span>
+        <span class="hint" id="hintText"></span>
+      </div>
+      <div class="bar" role="progressbar" id="bar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Progress today"><span id="barFill" class="empty"></span></div>
+    </div>
+
+    <div class="carry" id="carry" hidden>
+      <span id="carryText"></span>
+      <button class="btn small" id="carryBtn" type="button">Bring them here</button>
+    </div>
+
+    <form class="add" id="addForm" autocomplete="off">
+      <input type="text" id="newTask" placeholder="Add something to do…" aria-label="New task" maxlength="140">
+      <button class="toggle" id="dailyToggle" type="button" aria-pressed="false" title="Repeat this task every day">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 7a5 5 0 0 1 8.6-3.4L13 5M13 2v3h-3M13 9a5 5 0 0 1-8.6 3.4L3 11m0 3v-3h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Every day
+      </button>
+      <button class="btn primary" type="submit">Add</button>
+    </form>
+
+    <ul class="list" id="list" aria-label="Tasks"></ul>
+    <div class="empty" id="empty" hidden>
+      <strong>Nothing planned yet</strong>
+      Type a task above and press Add. Turn on “Every day” for habits that repeat.
+    </div>
+
+    <p class="foot-note" id="saveNote">Your list and buddy are saved in this browser.</p>
+  </section>
+</main>
+
+<dialog id="picker" aria-labelledby="pickerTitle">
+  <div class="dlg">
+    <div class="dlg-head">
+      <h2 id="pickerTitle">Pick your buddy</h2>
+      <button class="icon-btn" id="closePicker" type="button" aria-label="Close">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <h3>Cast</h3>
+    <div class="tiles" id="builtinTiles"></div>
+    <h3>Your own</h3>
+    <div class="tiles" id="customTiles"></div>
+    <input type="file" id="buddyFile" accept="image/*" hidden>
+    <label class="field" for="nameInput">Name
+      <input id="nameInput" maxlength="24" placeholder="Give them a name">
+    </label>
+    <label class="field" for="linesInput">Things they say
+      <textarea id="linesInput" placeholder="You got this, bestie!&#10;Snack break after this one?"></textarea>
+      <span class="help">One line each. Your buddy mixes these in when you check things off or tap them.</span>
+    </label>
+    <div class="dlg-actions">
+      <button class="btn small danger" id="removeBuddy" type="button" hidden>Remove this buddy</button>
+      <button class="btn primary" id="donePicker" type="button">Done</button>
+    </div>
+  </div>
+</dialog>
+
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script>
+/* =====================================================================
+   BUDDIES
+   Want a new built-in buddy? Copy one entry below, give it a new id,
+   and draw it in a 200x200 box. face(...) adds eyes/mouth that change
+   with mood. The easiest swap needs no code: "Change buddy" -> upload
+   any picture (PNG with a transparent background looks best, GIFs keep
+   their animation if small).
+   ===================================================================== */
+const OUT = '#3A2E4F';
+const S = `stroke="${OUT}" stroke-width="4" stroke-linejoin="round"`;
+
+function face(o, mood) {
+  const { x, ey, gap, my } = o;
+  const by = o.by ?? ey + 14, bgap = o.bgap ?? gap + 14;
+  const L = x - gap, R = x + gap;
+  const line = `stroke="${OUT}" stroke-width="4.5" stroke-linecap="round" fill="none"`;
+  let eyes = '', mouth = '', extra = '';
+  if (mood === 'happy' || mood === 'party') {
+    eyes = [L, R].map(c => `<path d="M${c - 7} ${ey + 3} Q${c} ${ey - 9} ${c + 7} ${ey + 3}" ${line}/>`).join('');
+  } else if (mood === 'sleep') {
+    eyes = [L, R].map(c => `<path d="M${c - 7} ${ey} Q${c} ${ey + 7} ${c + 7} ${ey}" ${line}/>`).join('');
+  } else {
+    eyes = `<g class="eyes">` + [L, R].map(c =>
+      `<ellipse cx="${c}" cy="${ey}" rx="5.5" ry="7.5" fill="${OUT}"/><circle cx="${c + 2}" cy="${ey - 3}" r="2.1" fill="#fff"/>`).join('') + `</g>`;
+    if (mood === 'sad') {
+      extra = `<path d="M${L - 8} ${ey - 12} L${L + 6} ${ey - 17}" stroke="${OUT}" stroke-width="3.5" stroke-linecap="round"/>` +
+              `<path d="M${R - 6} ${ey - 17} L${R + 8} ${ey - 12}" stroke="${OUT}" stroke-width="3.5" stroke-linecap="round"/>`;
+    }
+  }
+  if (mood === 'happy') mouth = `<path d="M${x - 9} ${my} Q${x} ${my + 11} ${x + 9} ${my}" ${line}/>`;
+  else if (mood === 'party') mouth = `<path d="M${x - 11} ${my - 1} Q${x} ${my + 20} ${x + 11} ${my - 1} Z" fill="${OUT}" stroke="${OUT}" stroke-width="3" stroke-linejoin="round"/><ellipse cx="${x}" cy="${my + 8}" rx="5" ry="3" fill="#FF8FA8"/>`;
+  else if (mood === 'sad') mouth = `<path d="M${x - 7} ${my + 6} Q${x} ${my - 2} ${x + 7} ${my + 6}" ${line}/>`;
+  else if (mood === 'sleep') mouth = `<circle cx="${x}" cy="${my + 3}" r="3.5" ${line} stroke-width="3.5"/>`;
+  else mouth = `<path d="M${x - 8} ${my} Q${x - 4} ${my + 6} ${x} ${my} Q${x + 4} ${my + 6} ${x + 8} ${my}" ${line} stroke-width="4"/>`;
+  const blush = mood === 'sad' ? '' :
+    `<ellipse cx="${x - bgap}" cy="${by}" rx="8.5" ry="4.5" fill="#FF9EB5" opacity=".65"/><ellipse cx="${x + bgap}" cy="${by}" rx="8.5" ry="4.5" fill="#FF9EB5" opacity=".65"/>`;
+  return blush + eyes + extra + mouth;
+}
+
+const BUILTINS = [
+  {
+    id: 'mochi', name: 'Mochi', sound: 'mrrp!',
+    draw: m => `
+      <path d="M150 166 C192 164 198 122 176 104" stroke="${OUT}" stroke-width="17" stroke-linecap="round" fill="none"/>
+      <path d="M150 166 C192 164 198 122 176 104" stroke="#FFF6EC" stroke-width="9" stroke-linecap="round" fill="none"/>
+      <path d="M44 80 L56 24 L94 56 Z" fill="#FFF6EC" ${S}/>
+      <path d="M156 80 L144 24 L106 56 Z" fill="#FFF6EC" ${S}/>
+      <path d="M57 64 L61 39 L80 55 Z" fill="#FFC2D1"/>
+      <path d="M143 64 L139 39 L120 55 Z" fill="#FFC2D1"/>
+      <rect x="30" y="48" width="140" height="138" rx="64" fill="#FFF6EC" ${S}/>
+      <path d="M32 118 L56 121 M33 131 L56 128 M168 118 L144 121 M167 131 L144 128" stroke="${OUT}" stroke-width="3" stroke-linecap="round"/>
+      <ellipse cx="76" cy="184" rx="15" ry="8" fill="#FFF6EC" ${S}/>
+      <ellipse cx="124" cy="184" rx="15" ry="8" fill="#FFF6EC" ${S}/>
+      ${face({ x: 100, ey: 108, gap: 26, my: 124 }, m)}`
+  },
+  {
+    id: 'pip', name: 'Pip', sound: 'boing!',
+    draw: m => `
+      <ellipse cx="72" cy="52" rx="17" ry="44" transform="rotate(-12 72 52)" fill="#F4EEFF" ${S}/>
+      <ellipse cx="72" cy="58" rx="8" ry="30" transform="rotate(-12 72 58)" fill="#FFC2D1"/>
+      <ellipse cx="128" cy="52" rx="17" ry="44" transform="rotate(12 128 52)" fill="#F4EEFF" ${S}/>
+      <ellipse cx="128" cy="58" rx="8" ry="30" transform="rotate(12 128 58)" fill="#FFC2D1"/>
+      <ellipse cx="100" cy="134" rx="70" ry="56" fill="#F4EEFF" ${S}/>
+      <ellipse cx="70" cy="188" rx="18" ry="8" fill="#F4EEFF" ${S}/>
+      <ellipse cx="130" cy="188" rx="18" ry="8" fill="#F4EEFF" ${S}/>
+      ${face({ x: 100, ey: 126, gap: 24, my: 142 }, m)}`
+  },
+  {
+    id: 'ribbit', name: 'Ribbit', sound: 'ribbit!',
+    draw: m => `
+      <circle cx="64" cy="78" r="27" fill="#94D88E" ${S}/>
+      <circle cx="136" cy="78" r="27" fill="#94D88E" ${S}/>
+      <ellipse cx="100" cy="136" rx="80" ry="52" fill="#94D88E" ${S}/>
+      <ellipse cx="100" cy="152" rx="48" ry="28" fill="#D9F4CC"/>
+      <circle cx="64" cy="79" r="15" fill="#fff" stroke="${OUT}" stroke-width="3.5"/>
+      <circle cx="136" cy="79" r="15" fill="#fff" stroke="${OUT}" stroke-width="3.5"/>
+      <ellipse cx="58" cy="186" rx="21" ry="8" fill="#94D88E" ${S}/>
+      <ellipse cx="142" cy="186" rx="21" ry="8" fill="#94D88E" ${S}/>
+      ${face({ x: 100, ey: 80, gap: 36, my: 118, by: 114, bgap: 54 }, m)}`
+  },
+  {
+    id: 'toast', name: 'Toasty', sound: '*crunch*',
+    draw: m => `
+      <path d="M40 92 Q28 40 76 42 Q100 22 124 42 Q172 40 160 92 L158 182 Q100 190 42 182 Z" fill="#E7A15A" ${S}/>
+      <path d="M55 94 Q46 58 80 58 Q100 44 120 58 Q154 58 145 94 L143 168 Q100 175 57 168 Z" fill="#FFE2A6"/>
+      <rect x="112" y="64" width="28" height="19" rx="5" transform="rotate(-10 126 73)" fill="#FFF3A8" stroke="${OUT}" stroke-width="3"/>
+      ${face({ x: 100, ey: 112, gap: 24, my: 128 }, m)}`
+  },
+  {
+    id: 'boo', name: 'Boo', sound: 'boo!', floaty: true,
+    draw: m => `
+      <path d="M40 110 Q40 34 100 34 Q160 34 160 110 L160 176 Q148 166 136 176 Q123 188 111 176 Q100 166 89 176 Q77 188 64 176 Q52 166 40 176 Z" fill="#F4F7FF" ${S}/>
+      <path d="M42 124 Q24 128 30 142" stroke="${OUT}" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <path d="M158 124 Q176 128 170 142" stroke="${OUT}" stroke-width="4" stroke-linecap="round" fill="none"/>
+      ${face({ x: 100, ey: 96, gap: 24, my: 114 }, m)}`
+  },
+  {
+    id: 'spike', name: 'Spike', sound: 'prickle!',
+    draw: m => `
+      <path d="M66 116 L44 116 L44 82" stroke="${OUT}" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <path d="M66 116 L44 116 L44 82" stroke="#6FC59A" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <path d="M134 100 L156 100 L156 70" stroke="${OUT}" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <path d="M134 100 L156 100 L156 70" stroke="#6FC59A" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <rect x="62" y="38" width="76" height="126" rx="38" fill="#6FC59A" ${S}/>
+      <path d="M76 66 l-6 -3 M124 62 l6 -3 M78 142 l-6 2 M122 136 l6 2 M100 150 l0 6" stroke="${OUT}" stroke-width="2.5" stroke-linecap="round"/>
+      <g fill="#FF8FB1" stroke="${OUT}" stroke-width="2.5">
+        <circle cx="100" cy="24" r="7"/><circle cx="109" cy="31" r="7"/><circle cx="105" cy="41" r="7"/><circle cx="95" cy="41" r="7"/><circle cx="91" cy="31" r="7"/>
+      </g>
+      <circle cx="100" cy="33" r="5" fill="#FFD36E" stroke="${OUT}" stroke-width="2.5"/>
+      <rect x="52" y="154" width="96" height="17" rx="6" fill="#F2A488" ${S}/>
+      <path d="M62 171 L138 171 L130 196 L70 196 Z" fill="#E58A6E" ${S}/>
+      ${face({ x: 100, ey: 96, gap: 18, my: 110, bgap: 28 }, m)}`
+  },
+];
+
+function svgFor(b, mood) {
+  return `<svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${b.name}">${b.draw(mood)}</svg>`;
+}
+
+/* =====================================================================
+   WHAT THE BUDDY SAYS
+   ===================================================================== */
+const LINES = {
+  morning: ['Good morning! What are we doing today?', 'Rise and shine! Let’s plan the day.', 'Morning! One small thing at a time.'],
+  afternoon: ['Good afternoon! How’s the list looking?', 'Afternoon check-in. You’re doing great.', 'Halfway through the day. Let’s keep going!'],
+  evening: ['Good evening! Let’s see what’s left.', 'Evening! Anything we can still tick off?', 'Cozy evening. A couple more and we rest.'],
+  night: ['Up late? Be gentle with yourself.', 'It’s late! Maybe plan tomorrow and sleep?'],
+  add: ['Added! We’ve got this.', 'Ooh, on the list it goes.', 'Noted!', 'Got it. I’ll keep watch.'],
+  done: ['Nice one!', 'One down!', 'Look at you go!', 'Checked! That felt good.', 'Yesss!', 'Proud of you.', 'Another one!'],
+  allDone: ['Everything done! You’re amazing!', 'All clear! Time to relax.', 'A perfect day! I’m so happy.', 'Full list! Treat yourself.'],
+  undone: ['Oops, back on the list.', 'No worries, we’ll get it.', 'Okay, unchecked!'],
+  tap: ['Hi hi!', 'Hehe, that tickles.', 'You can do it!', 'Water break?', 'Remember to stretch!', 'I believe in you.', 'Let’s pick the easiest one first.'],
+  empty: ['Nothing on the list yet. Add your first task below!', 'Fresh page! What’s the plan?'],
+  past: ['Looking back at {day}.', 'Peeking at {day}.'],
+  future: ['Planning ahead for {day}!', 'Ooh, getting ready for {day}.'],
+  removed: ['Removed “{task}”.'],
+  carry: ['Brought over {n} unfinished from earlier.'],
+  hello: ['Hi! I’m {name}. Let’s do this!', '{name} reporting for duty!'],
+};
+
+/* =====================================================================
+   STATE (saved in localStorage)
+   ===================================================================== */
+const KEY = 'dailyBuddy.v1';
+const pad = n => String(n).padStart(2, '0');
+const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const fromKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (k, n) => { const d = fromKey(k); d.setDate(d.getDate() + n); return keyOf(d); };
+const todayKey = () => keyOf(new Date());
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+let storageOK = true;
+function load() {
+  try { const raw = localStorage.getItem(KEY); return raw ? JSON.parse(raw) : null; }
+  catch { storageOK = false; return null; }
+}
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(state)); return true; }
+  catch (e) { storageOK = false; renderSaveNote(); return false; }
+}
+function seed() {
+  const t = todayKey();
+  return {
+    v: 1, buddy: 'mochi', customs: [], prefs: {}, done: {}, firstRun: true,
+    tasks: [
+      { id: uid(), text: 'Drink a glass of water', daily: true, start: t },
+      { id: uid(), text: 'Make the bed', daily: true, start: t },
+      { id: uid(), text: 'Reply to that one email', daily: false, date: t },
+    ],
+  };
+}
+let state = load() || seed();
+state.customs ||= []; state.prefs ||= {}; state.done ||= {}; state.tasks ||= [];
+
+let viewKey = todayKey();
+let transientMood = null, transientTimer = null;
+let undoSnapshot = null, undoTimer = null;
+let newIsDaily = false;
+
+const visibleTasks = k => state.tasks.filter(t =>
+  t.daily ? (t.start <= k && (!t.end || k < t.end)) : t.date === k);
+const isDone = (k, id) => (state.done[k] || []).includes(id);
+const dayComplete = k => { const ts = visibleTasks(k); return ts.length > 0 && ts.every(t => isDone(k, t.id)); };
+
+function streak() {
+  let k = todayKey();
+  if (!dayComplete(k)) k = addDays(k, -1);
+  let n = 0;
+  while (n < 400 && dayComplete(k)) { n++; k = addDays(k, -1); }
+  return n;
+}
+const totalDone = () => Object.values(state.done).reduce((s, a) => s + a.length, 0);
+
+/* ---------- buddy helpers ---------- */
+function currentBuddy() {
+  const id = state.buddy;
+  const b = BUILTINS.find(x => x.id === id);
+  if (b) return { ...b, kind: 'builtin' };
+  const c = state.customs.find(x => x.id === id);
+  if (c) return { id: c.id, name: 'My buddy', img: c.img, kind: 'custom' };
+  state.buddy = 'mochi';
+  return { ...BUILTINS[0], kind: 'builtin' };
+}
+function buddyName(b = currentBuddy()) {
+  return (state.prefs[b.id]?.name || '').trim() || b.name;
+}
+function line(kind, vars = {}) {
+  const b = currentBuddy();
+  const own = (state.prefs[b.id]?.lines || '').split('\n').map(s => s.trim()).filter(Boolean);
+  let text;
+  if (own.length && (kind === 'tap' || kind === 'done') && Math.random() < .55) text = pick(own);
+  else text = pick(LINES[kind]);
+  if (b.sound && (kind === 'tap' || kind === 'done' || kind === 'hello') && Math.random() < .3) text += ' ' + b.sound;
+  vars.name = buddyName(b);
+  return text.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+}
+
+/* =====================================================================
+   RENDER
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+
+function baseMood() {
+  const ts = visibleTasks(viewKey);
+  const done = ts.filter(t => isDone(viewKey, t.id)).length;
+  const h = new Date().getHours();
+  if (ts.length && done === ts.length) return 'party';
+  if (done > 0) return 'happy';
+  if (viewKey === todayKey() && (h >= 23 || h < 5)) return 'sleep';
+  return 'idle';
+}
+
+function renderBuddy() {
+  const b = currentBuddy();
+  const mood = transientMood || baseMood();
+  const fig = $('figure');
+  fig.className = 'figure' + (b.floaty ? ' floaty' : '') + (mood === 'sad' ? ' sad' : '');
+  if (b.kind === 'custom') {
+    fig.replaceChildren();
+    const img = document.createElement('img');
+    img.className = 'custom'; img.alt = buddyName(b); img.src = b.img;
+    fig.append(img);
+  } else {
+    fig.innerHTML = svgFor(b, mood);
+  }
+  $('buddyName').textContent = buddyName(b);
+  $('stage').setAttribute('aria-label', `Pat ${buddyName(b)}`);
+  $('stage').classList.toggle('all-done', baseMood() === 'party');
+}
+
+function animate(cls) {
+  const a = $('actor');
+  a.classList.remove('bounce', 'jump', 'wiggle', 'droop');
+  void a.offsetWidth;
+  a.classList.add(cls);
+}
+
+function flashMood(mood, ms = 1400) {
+  transientMood = mood;
+  renderBuddy();
+  clearTimeout(transientTimer);
+  transientTimer = setTimeout(() => { transientMood = null; renderBuddy(); }, ms);
+}
+
+function say(text, withUndo = false) {
+  $('say').textContent = text;
+  const bub = $('bubble');
+  bub.classList.remove('pop'); void bub.offsetWidth; bub.classList.add('pop');
+  $('undoBtn').hidden = !withUndo;
+  clearTimeout(undoTimer);
+  if (withUndo) undoTimer = setTimeout(() => { $('undoBtn').hidden = true; undoSnapshot = null; }, 7000);
+}
+
+function render() {
+  const k = viewKey, today = todayKey();
+  const d = fromKey(k);
+  const isToday = k === today;
+  const wd = d.toLocaleDateString(undefined, { weekday: 'long' });
+  $('weekday').textContent = isToday ? 'Today' : k === addDays(today, -1) ? 'Yesterday' : k === addDays(today, 1) ? 'Tomorrow' : wd;
+  $('dateLine').textContent = (isToday || Math.abs(fromKey(k) - fromKey(today)) < 2 * 864e5 ? wd + ' · ' : '') +
+    d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: d.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined });
+  $('todayBtn').hidden = isToday;
+
+  const ts = visibleTasks(k);
+  const done = ts.filter(t => isDone(k, t.id)).length;
+  const pct = ts.length ? Math.round(done / ts.length * 100) : 0;
+  $('countText').textContent = `${done} of ${ts.length} done`;
+  $('hintText').textContent = !ts.length ? '' : done === ts.length ? 'All done!' : `${ts.length - done} to go`;
+  const fill = $('barFill');
+  fill.style.width = pct + '%';
+  fill.className = pct === 0 ? 'empty' : pct === 100 ? 'full' : '';
+  $('bar').setAttribute('aria-valuenow', pct);
+
+  // list (daily habits first, then one-off tasks, each in the order added)
+  const ordered = [...ts.filter(t => t.daily), ...ts.filter(t => !t.daily)];
+  const list = $('list');
+  list.replaceChildren(...ordered.map(t => taskRow(t, k)));
+  $('empty').hidden = ts.length > 0;
+
+  // carry-over of unfinished one-off tasks from the last week
+  const carry = isToday ? leftovers() : [];
+  $('carry').hidden = carry.length === 0;
+  if (carry.length) $('carryText').textContent = `${carry.length} unfinished task${carry.length > 1 ? 's' : ''} from earlier this week`;
+
+  const s = streak();
+  $('streakText').textContent = `${s}-day streak`;
+  const tot = totalDone();
+  $('totalText').textContent = `${tot} done together`;
+
+  renderBuddy();
+}
+
+const CHECK_SVG = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10.5l3.8 3.7 7.2-8" fill="none" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const REPEAT_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 7a5 5 0 0 1 8.6-3.4L13 5M13 2v3h-3M13 9a5 5 0 0 1-8.6 3.4L3 11m0 3v-3h3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const X_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+
+function taskRow(t, k) {
+  const li = document.createElement('li');
+  const done = isDone(k, t.id);
+  li.className = 'task' + (done ? ' done' : '');
+
+  const cb = document.createElement('button');
+  cb.type = 'button'; cb.className = 'check';
+  cb.setAttribute('role', 'checkbox');
+  cb.setAttribute('aria-checked', done);
+  cb.setAttribute('aria-label', `Mark “${t.text}” ${done ? 'not done' : 'done'}`);
+  cb.innerHTML = CHECK_SVG;
+  cb.addEventListener('click', () => toggle(t.id));
+
+  const input = document.createElement('input');
+  input.className = 'task-text'; input.value = t.text; input.maxLength = 140;
+  input.id = 'task-' + t.id;
+  input.setAttribute('aria-label', 'Task name, edit to rename');
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') input.blur(); if (e.key === 'Escape') { input.value = t.text; input.blur(); } });
+  input.addEventListener('change', () => {
+    const v = input.value.trim();
+    if (!v) { input.value = t.text; return; }
+    t.text = v; save();
+  });
+
+  li.append(cb, input);
+
+  if (t.daily) {
+    const tag = document.createElement('span');
+    tag.className = 'tag'; tag.title = 'Repeats every day';
+    tag.innerHTML = REPEAT_SVG + '<span class="tag-word">daily</span>';
+    li.append(tag);
+  }
+
+  const del = document.createElement('button');
+  del.type = 'button'; del.className = 'del';
+  del.setAttribute('aria-label', `Delete “${t.text}”`);
+  del.innerHTML = X_SVG;
+  del.addEventListener('click', () => removeTask(t.id));
+  li.append(del);
+  return li;
+}
+
+function renderSaveNote() {
+  $('saveNote').textContent = storageOK
+    ? 'Your list and buddy are saved in this browser.'
+    : 'This browser window can’t save, so changes will be lost when you close it.';
+}
+
+/* =====================================================================
+   ACTIONS
+   ===================================================================== */
+function toggle(id) {
+  const k = viewKey;
+  const arr = state.done[k] ||= [];
+  const wasComplete = dayComplete(k);
+  const i = arr.indexOf(id);
+  if (i >= 0) {
+    arr.splice(i, 1);
+    if (!arr.length) delete state.done[k];
+    save(); render();
+    flashMood('sad', 1300); animate('droop'); say(line('undone'));
+  } else {
+    arr.push(id);
+    save(); render();
+    if (!wasComplete && dayComplete(k)) {
+      animate('jump'); say(line('allDone')); confetti();
+    } else {
+      flashMood('party', 1100); animate('bounce'); say(line('done'));
+    }
+  }
+}
+
+function addTask(text) {
+  const t = { id: uid(), text, daily: newIsDaily };
+  if (newIsDaily) t.start = viewKey; else t.date = viewKey;
+  state.tasks.push(t);
+  save(); render();
+  animate('bounce');
+  say(newIsDaily ? `Added! I’ll put “${text}” on every day from now on.` : line('add'));
+}
+
+function removeTask(id) {
+  const t = state.tasks.find(x => x.id === id);
+  if (!t) return;
+  undoSnapshot = JSON.stringify({ tasks: state.tasks, done: state.done });
+  if (t.daily && t.start < viewKey) {
+    t.end = viewKey; // keep it on earlier days so your history stays intact
+  } else {
+    state.tasks = state.tasks.filter(x => x.id !== id);
+    for (const k of Object.keys(state.done)) {
+      state.done[k] = state.done[k].filter(x => x !== id);
+      if (!state.done[k].length) delete state.done[k];
+    }
+  }
+  save(); render();
+  animate('wiggle');
+  say(line('removed', { task: t.text.length > 28 ? t.text.slice(0, 26) + '…' : t.text }), true);
+}
+
+function undo() {
+  if (!undoSnapshot) return;
+  const snap = JSON.parse(undoSnapshot);
+  state.tasks = snap.tasks; state.done = snap.done;
+  undoSnapshot = null;
+  save(); render();
+  say('Brought it back!');
+}
+
+function leftovers() {
+  const t = todayKey(), from = addDays(t, -7);
+  return state.tasks.filter(x => !x.daily && x.date < t && x.date >= from && !isDone(x.date, x.id));
+}
+
+function go(k) {
+  viewKey = k;
+  transientMood = null;
+  render();
+  const t = todayKey();
+  const day = fromKey(k).toLocaleDateString(undefined, { weekday: 'long' });
+  if (k === t) say(greeting());
+  else say(line(k < t ? 'past' : 'future', { day }));
+}
+
+function greeting() {
+  if (!visibleTasks(viewKey).length) return line('empty');
+  const h = new Date().getHours();
+  return line(h < 5 ? 'night' : h < 12 ? 'morning' : h < 18 ? 'afternoon' : h < 23 ? 'evening' : 'night');
+}
+
+/* =====================================================================
+   CONFETTI
+   ===================================================================== */
+function confetti() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c = $('confetti'), ctx = c.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  c.width = innerWidth * dpr; c.height = innerHeight * dpr;
+  ctx.scale(dpr, dpr);
+  const cs = getComputedStyle(document.documentElement);
+  const colors = ['--pink', '--butter', '--mint', '--ink'].map(v => cs.getPropertyValue(v).trim());
+  const r = $('stage').getBoundingClientRect();
+  const ox = r.left + r.width / 2, oy = r.top + r.height / 2;
+  const parts = Array.from({ length: 140 }, () => {
+    const a = Math.random() * Math.PI * 2, sp = 4 + Math.random() * 9;
+    return { x: ox, y: oy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 6, w: 6 + Math.random() * 6, h: 4 + Math.random() * 6,
+             rot: Math.random() * 6, vr: (Math.random() - .5) * .4, col: pick(colors), life: 0 };
+  });
+  let frame = 0;
+  (function tick() {
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    for (const p of parts) {
+      p.vy += .32; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+      ctx.fillStyle = p.col; ctx.globalAlpha = Math.max(0, 1 - frame / 150);
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h); ctx.restore();
+    }
+    if (++frame < 150) requestAnimationFrame(tick);
+    else ctx.clearRect(0, 0, innerWidth, innerHeight);
+  })();
+}
+
+/* =====================================================================
+   BUDDY PICKER
+   ===================================================================== */
+const picker = $('picker');
+let removeArmed = false;
+
+function renderPicker() {
+  const cur = state.buddy;
+  $('builtinTiles').replaceChildren(...BUILTINS.map(b => {
+    const tile = document.createElement('button');
+    tile.type = 'button'; tile.className = 'tile';
+    tile.setAttribute('aria-pressed', b.id === cur);
+    tile.innerHTML = `<span class="thumb">${svgFor(b, 'happy')}</span>`;
+    const lab = document.createElement('span'); lab.className = 'label'; lab.textContent = buddyName({ ...b });
+    tile.append(lab);
+    tile.addEventListener('click', () => choose(b.id));
+    return tile;
+  }));
+
+  const customs = state.customs.map(c => {
+    const tile = document.createElement('button');
+    tile.type = 'button'; tile.className = 'tile';
+    tile.setAttribute('aria-pressed', c.id === cur);
+    const th = document.createElement('span'); th.className = 'thumb';
+    const img = document.createElement('img'); img.src = c.img; img.alt = '';
+    th.append(img);
+    const lab = document.createElement('span'); lab.className = 'label';
+    lab.textContent = buddyName({ id: c.id, name: 'My buddy' });
+    tile.append(th, lab);
+    tile.addEventListener('click', () => choose(c.id));
+    return tile;
+  });
+  const up = document.createElement('label');
+  up.className = 'tile upload'; up.htmlFor = 'buddyFile'; up.tabIndex = 0;
+  up.innerHTML = `<span class="thumb"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="5 4"/><path d="M20 12v16M12 20h16" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg></span><span class="label">Upload picture</span>`;
+  up.title = 'Upload, drop or paste any picture';
+  up.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('buddyFile').click(); } });
+  up.addEventListener('dragover', e => { e.preventDefault(); up.classList.add('drag'); });
+  up.addEventListener('dragleave', () => up.classList.remove('drag'));
+  up.addEventListener('drop', e => { e.preventDefault(); up.classList.remove('drag'); const f = e.dataTransfer.files[0]; if (f) addCustom(f); });
+  $('customTiles').replaceChildren(...customs, up);
+
+  const b = currentBuddy();
+  $('nameInput').value = state.prefs[b.id]?.name || '';
+  $('nameInput').placeholder = b.name;
+  $('linesInput').value = state.prefs[b.id]?.lines || '';
+  $('removeBuddy').hidden = b.kind !== 'custom';
+  removeArmed = false;
+  $('removeBuddy').textContent = 'Remove this buddy';
+}
+
+function choose(id) {
+  state.buddy = id;
+  save();
+  renderPicker(); render();
+  animate('bounce');
+  say(line('hello'));
+}
+
+function setPref(field, value) {
+  const id = state.buddy;
+  const p = state.prefs[id] ||= {};
+  p[field] = value;
+  if (!p.name && !p.lines) delete state.prefs[id];
+  save();
+  $('buddyName').textContent = buddyName();
+  const tile = $('builtinTiles').querySelector('[aria-pressed="true"] .label') || $('customTiles').querySelector('[aria-pressed="true"] .label');
+  if (tile && field === 'name') tile.textContent = buddyName();
+}
+
+function readAsDataURL(blob) {
+  return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
+}
+async function shrink(file) {
+  // Small GIFs keep their animation; everything else is resized so it fits in browser storage.
+  if (file.type === 'image/gif' && file.size < 900_000) return readAsDataURL(file);
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const max = 360, sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.max(1, Math.round(img.naturalWidth * sc)); c.height = Math.max(1, Math.round(img.naturalHeight * sc));
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c.toDataURL('image/png');
+  } finally { URL.revokeObjectURL(url); }
+}
+async function addCustom(file) {
+  if (!file || !file.type.startsWith('image/')) { say('That file isn’t a picture. Try a PNG, JPG or GIF.'); return; }
+  let data;
+  try { data = await shrink(file); } catch { say('I couldn’t open that picture. Try a different one.'); return; }
+  const id = 'custom-' + uid();
+  const guess = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim().slice(0, 24);
+  state.customs.push({ id, img: data });
+  if (guess && !/^(image|img|photo|screenshot|download|untitled)/i.test(guess)) state.prefs[id] = { name: guess };
+  state.buddy = id;
+  if (!save()) {
+    state.customs.pop(); delete state.prefs[id]; state.buddy = BUILTINS[0].id;
+    storageOK = true; save(); renderSaveNote();
+    say('That picture is too big to save. Try a smaller one.');
+    return;
+  }
+  renderPicker(); render();
+  animate('jump');
+  say(line('hello'));
+  $('nameInput').focus();
+}
+
+$('openPicker').addEventListener('click', () => { renderPicker(); picker.showModal(); });
+$('closePicker').addEventListener('click', () => picker.close());
+$('donePicker').addEventListener('click', () => picker.close());
+picker.addEventListener('click', e => { if (e.target === picker) picker.close(); });
+picker.addEventListener('paste', e => {
+  const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/'));
+  if (f) { e.preventDefault(); addCustom(f); }
+});
+$('buddyFile').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) addCustom(f); });
+$('nameInput').addEventListener('input', e => setPref('name', e.target.value.slice(0, 24)));
+$('linesInput').addEventListener('input', e => setPref('lines', e.target.value));
+$('removeBuddy').addEventListener('click', () => {
+  if (!removeArmed) { removeArmed = true; $('removeBuddy').textContent = 'Tap again to remove'; return; }
+  const id = state.buddy;
+  state.customs = state.customs.filter(c => c.id !== id);
+  delete state.prefs[id];
+  state.buddy = BUILTINS[0].id;
+  save(); renderPicker(); render();
+  say(line('hello'));
+});
+
+/* =====================================================================
+   WIRING
+   ===================================================================== */
+$('addForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('newTask').value.trim();
+  if (!v) { $('newTask').focus(); return; }
+  addTask(v);
+  $('newTask').value = '';
+  $('newTask').focus();
+});
+$('dailyToggle').addEventListener('click', () => {
+  newIsDaily = !newIsDaily;
+  $('dailyToggle').setAttribute('aria-pressed', newIsDaily);
+});
+$('prevDay').addEventListener('click', () => go(addDays(viewKey, -1)));
+$('nextDay').addEventListener('click', () => go(addDays(viewKey, 1)));
+$('todayBtn').addEventListener('click', () => go(todayKey()));
+$('undoBtn').addEventListener('click', undo);
+$('carryBtn').addEventListener('click', () => {
+  const items = leftovers(), t = todayKey();
+  items.forEach(x => { x.date = t; });
+  save(); render();
+  animate('bounce');
+  say(line('carry', { n: items.length }));
+});
+$('stage').addEventListener('click', () => {
+  animate('wiggle');
+  flashMood('happy', 1200);
+  say(line('tap'));
+});
+
+// Roll over to the new day if the app is left open past midnight.
+let lastToday = todayKey();
+setInterval(() => {
+  const t = todayKey();
+  if (t !== lastToday) { if (viewKey === lastToday) viewKey = t; lastToday = t; render(); say(greeting()); }
+}, 60_000);
+
+render();
+renderSaveNote();
+if (state.firstRun) {
+  delete state.firstRun; save();
+  say(`Hi, I’m ${buddyName()}! I added 3 example tasks. Delete them and add your own.`);
+} else {
+  say(greeting());
+}
+</script>
+</body>
+</html>
